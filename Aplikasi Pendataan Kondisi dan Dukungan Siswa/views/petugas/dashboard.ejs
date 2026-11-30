@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Petugas - Pendataan Kondisi & Dukungan Siswa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <%
+    const statusConfig = {
+      belum_ditinjau: { label: 'Belum Ditinjau', color: 'border-amber-300 bg-amber-50/50 text-amber-800' },
+      perlu_komunikasi: { label: 'Perlu Komunikasi', color: 'border-sky-300 bg-sky-50/50 text-sky-800' },
+      dirujuk_bk: { label: 'Dirujuk BK', color: 'border-purple-300 bg-purple-50/50 text-purple-800' },
+      dalam_pendampingan: { label: 'Dalam Pendampingan', color: 'border-blue-300 bg-blue-50/50 text-blue-800' },
+      selesai: { label: 'Selesai', color: 'border-emerald-300 bg-emerald-50/50 text-emerald-800' }
+    };
+    const formatLabel = (str) => str ? str.replaceAll('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) : '-';
+  %>
+
+  <!-- Navbar -->
+  <nav class="bg-slate-900 text-white sticky top-0 z-10 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+        <span class="font-bold tracking-tight">Panel Petugas</span>
+        <span class="hidden sm:inline text-xs text-slate-400">| Pendataan Kondisi & Dukungan</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-xs text-slate-300 bg-slate-800 px-3 py-1.5 rounded-lg"><%= user.nama %></span>
+        <a href="/logout" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">
+          Logout
+        </a>
+        </form>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <% if (typeof success !== 'undefined' && success) { %>
+      <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-xs font-medium">
+        <%= success %>
+      </div>
+    <% } %>
+
+    <section>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h1 class="text-lg font-bold text-slate-900">Ringkasan Status Pengajuan</h1>
+          <p class="text-xs text-slate-500">Rekapitulasi jumlah pengajuan berdasarkan status tindak lanjut.</p>
+        </div>
+        <a href="/petugas/ekspor" target="_blank"
+          class="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+          Ekspor Laporan Rekap (PDF)
+        </a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <% Object.entries(statusConfig).forEach(([key, cfg]) => { %>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md border <%= cfg.color %>"><%= cfg.label %></span>
+            <p class="text-2xl font-extrabold text-slate-900 mt-2.5"><%= ringkasan[key] || 0 %></p>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+
+    <section>
+      <div class="mb-4">
+        <h2 class="text-lg font-bold text-slate-900">Daftar Pengajuan Siswa</h2>
+        <p class="text-xs text-slate-500">Tinjau kondisi siswa, kirim arahan, dan simpan catatan internal (tidak terlihat oleh siswa).</p>
+      </div>
+
+      <% if (!daftarPengajuan || daftarPengajuan.length === 0) { %>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 text-sm text-slate-500 text-center">
+          Belum ada data pengajuan yang masuk dari siswa.
+        </div>
+      <% } else { %>
+        <div class="space-y-4">
+          <% daftarPengajuan.forEach(item => { %>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Info Kondisi Siswa -->
+              <div class="lg:col-span-7 space-y-2.5 text-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div>
+                    <h3 class="font-bold text-base text-slate-900"><%= item.nama %></h3>
+                    <p class="text-xs text-slate-500">Kelas: <%= item.kelas || '-' %> • ID Pengajuan: #<%= item.id %></p>
+                  </div>
+                  <span class="text-[11px] text-slate-400">Update: <%= new Date(item.updated_at).toLocaleString('id-ID') %></span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+                  <div class="bg-slate-50 p-2.5 rounded-lg">
+                    <span class="text-slate-400 block">Status Tinggal</span>
+                    <span class="font-semibold text-slate-700"><%= formatLabel(item.status_tinggal) %></span>
+                  </div>
+                  <div class="bg-slate-50 p-2.5 rounded-lg">
+                    <span class="text-slate-400 block">Kondisi Hunian</span>
+                    <span class="font-semibold text-slate-700"><%= formatLabel(item.kondisi_hunian) %></span>
+                  </div>
+                  <div class="bg-slate-50 p-2.5 rounded-lg sm:col-span-2">
+                    <span class="text-slate-400 block">Kondisi Keluarga</span>
+                    <span class="font-semibold text-slate-700"><%= formatLabel(item.kondisi_keluarga) %></span>
+                  </div>
+                </div>
+
+                <div class="text-xs space-y-1.5 pt-1">
+                  <p><strong class="text-slate-700">Alamat:</strong> <span class="text-slate-600"><%= item.alamat %></span></p>
+                  <p><strong class="text-slate-700">Kendala / Kebutuhan:</strong> <span class="text-slate-600"><%= item.kendala || 'Tidak ada catatan kendala.' %></span></p>
+                </div>
+              </div>
+
+              <!-- Form Tindak Lanjut Petugas -->
+              <form action="/petugas/pengajuan/<%= item.id %>" method="POST" class="lg:col-span-5 bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Status Tindak Lanjut</label>
+                  <select name="status" class="w-full p-2 bg-white border border-slate-300 rounded-lg font-medium">
+                    <% Object.entries(statusConfig).forEach(([k, v]) => { %>
+                      <option value="<%= k %>" <%= item.status === k ? 'selected' : '' %>><%= v.label %></option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Pesan untuk Siswa (Terlihat di Portal Siswa)</label>
+                  <textarea name="pesan_siswa" rows="2" placeholder="Tulis arahan atau jadwal konseling untuk siswa..."
+                    class="w-full p-2 bg-white border border-slate-300 rounded-lg"><%= item.pesan_siswa || '' %></textarea>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-red-700 mb-1">Catatan Internal Petugas (Rahasia / Tidak Tampil di Siswa)</label>
+                  <textarea name="catatan_internal" rows="2" placeholder="Catatan asesmen internal BK/Wali Kelas..."
+                    class="w-full p-2 bg-red-50/40 border border-red-200 rounded-lg"><%= item.catatan_internal || '' %></textarea>
+                </div>
+
+                <div class="flex items-center justify-end pt-1">
+                  <button type="submit"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
+                    Simpan Tindak Lanjut
+                  </button>
+                </div>
+              </form>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+
+    <!-- Audit Log -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100">
+        <h2 class="text-base font-bold text-slate-900">Riwayat Aktivitas (Audit Log)</h2>
+        <p class="text-xs text-slate-500">Mencatat seluruh aktivitas login, akses data, perubahan status, dan ekspor laporan.</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-5 py-3">Waktu</th>
+              <th class="px-5 py-3">Pengguna</th>
+              <th class="px-5 py-3">Role</th>
+              <th class="px-5 py-3">Aksi</th>
+              <th class="px-5 py-3">ID Pengajuan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% auditLogs.forEach(log => { %>
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3 text-slate-500 whitespace-nowrap"><%= new Date(log.waktu).toLocaleString('id-ID') %></td>
+                <td class="px-5 py-3 font-medium text-slate-800"><%= log.nama %></td>
+                <td class="px-5 py-3 uppercase text-[11px] font-semibold text-slate-500"><%= log.role %></td>
+                <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold uppercase text-[10px]"><%= log.aksi %></span></td>
+                <td class="px-5 py-3 text-slate-500"><%= log.pengajuan_id ? '#' + log.pengajuan_id : '-' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Siswa - Pendataan Kondisi & Dukungan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <%
+    const statusMap = {
+      belum_ditinjau: { label: 'Belum Ditinjau', cls: 'bg-amber-100 text-amber-800' },
+      perlu_komunikasi: { label: 'Perlu Komunikasi', cls: 'bg-sky-100 text-sky-800' },
+      dirujuk_bk: { label: 'Dirujuk ke BK', cls: 'bg-purple-100 text-purple-800' },
+      dalam_pendampingan: { label: 'Dalam Pendampingan', cls: 'bg-blue-100 text-blue-800' },
+      selesai: { label: 'Selesai', cls: 'bg-emerald-100 text-emerald-800' }
+    };
+    const st = (pengajuan && statusMap[pengajuan.status])
+      ? statusMap[pengajuan.status]
+      : { label: pengajuan ? pengajuan.status : 'Belum Mengisi Formulir', cls: 'bg-slate-200 text-slate-700' };
+  %>
+
+  <!-- Navbar -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+        <span class="font-bold text-blue-900 tracking-tight">Panel Siswa</span>
+        <span class="hidden sm:inline text-xs text-slate-400">| Pendataan Kondisi & Dukungan</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
+          <%= user.nama %> (<%= user.kelas || '-' %>)
+        </span>
+        <a href="/logout" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">
+          Logout
+        </a>
+        </form>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Kolom Kiri: Info Akun, Status, & Pesan Petugas -->
+    <div class="space-y-5">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Identitas Siswa</p>
+        <p class="font-bold text-base text-slate-900"><%= user.nama %></p>
+        <p class="text-xs text-slate-500 mt-0.5">Kelas: <%= user.kelas || '-' %> • Username: <%= user.username %></p>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Status Tindak Lanjut</p>
+        <span class="inline-block text-xs font-bold px-3 py-1.5 rounded-full <%= st.cls %>">
+          <%= st.label %>
+        </span>
+        <% if (pengajuan && pengajuan.updated_at) { %>
+          <p class="text-[11px] text-slate-400 mt-3">
+            Diperbarui: <%= new Date(pengajuan.updated_at).toLocaleString('id-ID') %>
+          </p>
+        <% } %>
+      </div>
+
+      <div class="bg-blue-50/70 p-5 rounded-2xl border border-blue-100">
+        <p class="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2">Pesan / Arahan Petugas</p>
+        <p class="text-sm text-slate-700 leading-relaxed <%= (pengajuan && pengajuan.pesan_siswa) ? '' : 'italic' %>">
+          <%= (pengajuan && pengajuan.pesan_siswa) ? pengajuan.pesan_siswa : 'Belum ada pesan dari petugas BK atau wali kelas.' %>
+        </p>
+      </div>
+    </div>
+
+    <!-- Kolom Kanan: Formulir Pengajuan -->
+    <div class="lg:col-span-2 bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="border-b border-slate-100 pb-4 mb-5">
+        <h2 class="text-lg font-bold text-slate-900">Formulir Kondisi & Kebutuhan Dukungan</h2>
+        <p class="text-xs text-slate-500 mt-1">Data bersifat rahasia dan hanya diakses oleh petugas pendamping sekolah. Anda dapat memilih opsi "Tidak ingin menjawab" pada bagian sensitif.</p>
+      </div>
+
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-xs font-medium mb-5">
+          <%= success %>
+        </div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs font-medium mb-5">
+          <%= error %>
+        </div>
+      <% } %>
+
+      <form action="/siswa/pengajuan" method="POST" class="space-y-4 text-sm">
+        <div>
+          <label for="alamat" class="block font-semibold text-slate-700 mb-1.5">Alamat Tempat Tinggal Saat Ini <span class="text-red-500">*</span></label>
+          <textarea id="alamat" name="alamat" rows="2" required placeholder="Tuliskan alamat lengkap tempat tinggal Anda..."
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"><%= pengajuan ? pengajuan.alamat : '' %></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="status_tinggal" class="block font-semibold text-slate-700 mb-1.5">Status Tinggal <span class="text-red-500">*</span></label>
+            <select id="status_tinggal" name="status_tinggal" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+              <option value="">-- Pilih Status Tinggal --</option>
+              <option value="bersama_orang_tua" <%= (pengajuan && pengajuan.status_tinggal === 'bersama_orang_tua') ? 'selected' : '' %>>Bersama Orang Tua</option>
+              <option value="wali_keluarga" <%= (pengajuan && pengajuan.status_tinggal === 'wali_keluarga') ? 'selected' : '' %>>Bersama Wali / Keluarga</option>
+              <option value="kos" <%= (pengajuan && pengajuan.status_tinggal === 'kos') ? 'selected' : '' %>>Kos / Kontrak Mandiri</option>
+              <option value="lainnya" <%= (pengajuan && pengajuan.status_tinggal === 'lainnya') ? 'selected' : '' %>>Lainnya</option>
+              <option value="tidak_ingin_menjawab" <%= (pengajuan && pengajuan.status_tinggal === 'tidak_ingin_menjawab') ? 'selected' : '' %>>Tidak ingin menjawab</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="kondisi_hunian" class="block font-semibold text-slate-700 mb-1.5">Kondisi Hunian <span class="text-red-500">*</span></label>
+            <select id="kondisi_hunian" name="kondisi_hunian" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+              <option value="">-- Pilih Kondisi Hunian --</option>
+              <option value="layak" <%= (pengajuan && pengajuan.kondisi_hunian === 'layak') ? 'selected' : '' %>>Layak Huni</option>
+              <option value="cukup" <%= (pengajuan && pengajuan.kondisi_hunian === 'cukup') ? 'selected' : '' %>>Cukup Layak</option>
+              <option value="perlu_perbaikan" <%= (pengajuan && pengajuan.kondisi_hunian === 'perlu_perbaikan') ? 'selected' : '' %>>Perlu Perbaikan / Mendesak</option>
+              <option value="tidak_ingin_menjawab" <%= (pengajuan && pengajuan.kondisi_hunian === 'tidak_ingin_menjawab') ? 'selected' : '' %>>Tidak ingin menjawab</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="kondisi_keluarga" class="block font-semibold text-slate-700 mb-1.5">Kondisi Keluarga <span class="text-red-500">*</span></label>
+          <select id="kondisi_keluarga" name="kondisi_keluarga" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+            <option value="">-- Pilih Kondisi Keluarga --</option>
+            <option value="tinggal_dengan_orang_tua" <%= (pengajuan && pengajuan.kondisi_keluarga === 'tinggal_dengan_orang_tua') ? 'selected' : '' %>>Tinggal dengan Orang Tua Lengkap</option>
+            <option value="salah_satu_orang_tua" <%= (pengajuan && pengajuan.kondisi_keluarga === 'salah_satu_orang_tua') ? 'selected' : '' %>>Tinggal dengan Salah Satu Orang Tua</option>
+            <option value="wali_keluarga" <%= (pengajuan && pengajuan.kondisi_keluarga === 'wali_keluarga') ? 'selected' : '' %>>Tinggal dengan Wali / Kerabat</option>
+            <option value="lainnya" <%= (pengajuan && pengajuan.kondisi_keluarga === 'lainnya') ? 'selected' : '' %>>Lainnya</option>
+            <option value="tidak_ingin_menjawab" <%= (pengajuan && pengajuan.kondisi_keluarga === 'tidak_ingin_menjawab') ? 'selected' : '' %>>Tidak ingin menjawab</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="kendala" class="block font-semibold text-slate-700 mb-1.5">Kendala atau Dukungan yang Dibutuhkan (Opsional)</label>
+          <textarea id="kendala" name="kendala" rows="3" placeholder="Ceritakan kendala belajar, transportasi, ekonomi, atau dukungan yang diharapkan..."
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"><%= pengajuan ? (pengajuan.kendala || '') : '' %></textarea>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button type="submit"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl text-sm shadow-sm transition cursor-pointer">
+            <%= pengajuan ? 'Perbarui Data Pengajuan' : 'Simpan Data Pengajuan' %>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

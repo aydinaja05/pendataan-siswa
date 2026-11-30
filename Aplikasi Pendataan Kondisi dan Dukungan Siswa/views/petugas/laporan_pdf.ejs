@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Laporan Kondisi Siswa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 p-6 text-slate-900" onload="setTimeout(() => window.print(), 400)">
+  <%
+    const now = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    const items = [
+      ['Belum Ditinjau', Number(ringkasan.belum_ditinjau || 0)],
+      ['Perlu Komunikasi', Number(ringkasan.perlu_komunikasi || 0)],
+      ['Dirujuk ke BK', Number(ringkasan.dirujuk_bk || 0)],
+      ['Dalam Pendampingan', Number(ringkasan.dalam_pendampingan || 0)],
+      ['Selesai', Number(ringkasan.selesai || 0)]
+    ];
+    const totalSemua = items.reduce((acc, cur) => acc + cur[1], 0);
+  %>
+
+  <div class="max-w-3xl mx-auto bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
+    <div class="no-print flex justify-between items-center bg-blue-50 border border-blue-200 p-3 rounded-lg mb-6 text-xs">
+      <span class="text-blue-800 font-medium">Dokumen siap dicetak atau disimpan sebagai PDF (tanpa data pribadi siswa).</span>
+      <button onclick="window.print()" class="bg-blue-600 text-white font-semibold px-4 py-1.5 rounded-lg cursor-pointer">Cetak / Simpan PDF</button>
+    </div>
+
+    <div class="border-b-2 border-slate-800 pb-4 mb-6">
+      <h1 class="text-xl font-bold uppercase tracking-wide">Laporan Rekapitulasi Pendataan Kondisi Siswa</h1>
+      <p class="text-xs text-slate-600 mt-1">SMKN 8 Malang • Unit Bimbingan Konseling & Kesiswaan</p>
+      <p class="text-xs text-slate-500 mt-2">Dicetak oleh: <%= user.nama %> | Tanggal: <%= now %></p>
+    </div>
+
+    <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+      Laporan ini menyajikan ringkasan agregat status pendampingan siswa tanpa mencantumkan identitas pribadi (nama, kelas, maupun alamat) sesuai kebijakan kerahasiaan data peserta didik.
+    </p>
+
+    <table class="w-full border-collapse border border-slate-300 text-sm mb-8">
+      <thead>
+        <tr class="bg-slate-100">
+          <th class="border border-slate-300 px-4 py-2.5 text-left">No</th>
+          <th class="border border-slate-300 px-4 py-2.5 text-left">Kategori Status Tindak Lanjut</th>
+          <th class="border border-slate-300 px-4 py-2.5 text-center">Jumlah Siswa</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% items.forEach(([label, count], i) => { %>
+          <tr>
+            <td class="border border-slate-300 px-4 py-2.5"><%= i + 1 %></td>
+            <td class="border border-slate-300 px-4 py-2.5"><%= label %></td>
+            <td class="border border-slate-300 px-4 py-2.5 text-center font-semibold"><%= count %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot>
+        <tr class="bg-slate-50 font-bold">
+          <td colspan="2" class="border border-slate-300 px-4 py-2.5 text-right">Total Seluruh Pengajuan</td>
+          <td class="border border-slate-300 px-4 py-2.5 text-center"><%= totalSemua %></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="flex justify-end text-xs text-slate-700 pt-4">
+      <div class="text-center">
+        <p>Malang, <%= now %></p>
+        <p class="font-semibold mt-1">Petugas Pendamping / Koordinator BK</p>
+        <p class="mt-14 font-bold underline"><%= user.nama %></p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
