@@ -1,5 +1,4 @@
 const pool = require('../config/db');
-const PDFDocument = require('pdfkit'); 
 
 exports.getDashboard = async (req, res) => {
   try {
@@ -81,33 +80,17 @@ exports.exportPdf = async (req, res) => {
       ORDER BY u.kelas ASC, u.nama ASC
     `);
 
-    const doc = new PDFDocument({ margin: 40, size: 'A4' });
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename="Rekap-Pendataan-Siswa.pdf"');
-    doc.pipe(res);
-
-    doc.fontSize(16).font('Helvetica-Bold').text('LAPORAN REKAPITULASI KONDISI & DUKUNGAN SISWA', { align: 'center' });
-    doc.fontSize(11).font('Helvetica').text('SMKN 8 Malang', { align: 'center' });
-    doc.moveDown(1.5);
-
-    pengajuanList.forEach((item, i) => {
-      doc.fontSize(11).font('Helvetica-Bold').text(`${i + 1}. ${item.nama} (${item.kelas}) - Status: ${item.status}`);
-      doc.fontSize(9.5).font('Helvetica')
-        .text(`   Alamat: ${item.alamat}`)
-        .text(`   Tinggal: ${item.status_tinggal} | Hunian: ${item.kondisi_hunian} | Keluarga: ${item.kondisi_keluarga}`)
-        .text(`   Kendala: ${item.kendala || '-'}`)
-        .text(`   Arahan Petugas: ${item.pesan_siswa || '-'}`);
-      doc.moveDown(0.8);
-    });
-
     await pool.execute(
       'INSERT INTO audit_log (user_id, aksi, keterangan) VALUES (?, ?, ?)',
-      [req.session.user.id, 'ekspor', 'Petugas mengunduh laporan rekap PDF']
+      [req.session.user.id, 'ekspor', 'Petugas membuka cetak laporan rekap']
     );
 
-    doc.end();
+    res.render('petugas/laporan_pdf', {
+      user: req.session.user,
+      pengajuanList
+    });
   } catch (err) {
     console.error('Error exportPdf:', err);
-    res.status(500).send('Gagal mengekspor PDF.');
+    res.status(500).send('Gagal memuat halaman laporan.');
   }
 };
