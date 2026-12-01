@@ -16,7 +16,7 @@ exports.postLogin = async (req, res) => {
   }
 
   try {
-    // Query berparameter (?) untuk mencegah SQL Injection
+    
     const [rows] = await pool.execute(
       'SELECT id, nama, username, password, role, kelas FROM users WHERE username = ?',
       [username]
@@ -33,7 +33,7 @@ exports.postLogin = async (req, res) => {
       return res.render('login', { error: 'Username atau password salah.' });
     }
 
-    // Simpan identitas ke session
+    
     req.session.user = {
       id: user.id,
       nama: user.nama,
@@ -42,7 +42,7 @@ exports.postLogin = async (req, res) => {
       kelas: user.kelas
     };
 
-    // Catat ke audit_log sesuai ketentuan soal
+    
     await pool.execute(
       'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
       [user.id, 'login', null]

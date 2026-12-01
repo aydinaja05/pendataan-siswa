@@ -4,7 +4,7 @@ exports.getDashboard = async (req, res) => {
   const userId = req.session.user.id;
 
   try {
-    // 1. Ringkasan jumlah per status TANPA nama atau alamat (Poin 7e)
+    
     const [rekapRows] = await pool.execute(
       'SELECT status, COUNT(*) AS total FROM pengajuan GROUP BY status'
     );
@@ -19,7 +19,7 @@ exports.getDashboard = async (req, res) => {
       ringkasan[r.status] = r.total;
     });
 
-    // 2. Daftar lengkap pengajuan beserta identitas siswa (Poin 7d)
+    
     const [daftarPengajuan] = await pool.execute(
       `SELECT p.*, u.nama, u.username, u.kelas 
        FROM pengajuan p 
@@ -27,7 +27,7 @@ exports.getDashboard = async (req, res) => {
        ORDER BY p.updated_at DESC`
     );
 
-    // 3. Riwayat Audit Log terbaru (Poin 7f)
+    
     const [auditLogs] = await pool.execute(
       `SELECT a.id, a.aksi, a.pengajuan_id, a.waktu, u.nama, u.role 
        FROM audit_log a 
@@ -35,7 +35,7 @@ exports.getDashboard = async (req, res) => {
        ORDER BY a.waktu DESC LIMIT 30`
     );
 
-    // Catat aksi 'lihat' oleh petugas ke audit_log
+    
     await pool.execute(
       'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
       [userId, 'lihat', null]

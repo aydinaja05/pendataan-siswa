@@ -4,7 +4,7 @@ exports.getPengajuan = async (req, res) => {
   const userId = req.session.user.id;
 
   try {
-    // Sengaja TIDAK memilih catatan_internal sesuai aturan poin 7c
+    
     const [rows] = await pool.execute(
       `SELECT id, alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala, status, pesan_siswa, updated_at 
        FROM pengajuan WHERE user_id = ?`,
@@ -36,7 +36,7 @@ exports.postPengajuan = async (req, res) => {
   const userId = req.session.user.id;
   const { alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala } = req.body;
 
-  // Validasi server-side (poin 7b)
+  
   const validTinggal = ['bersama_orang_tua', 'wali_keluarga', 'kos', 'lainnya', 'tidak_ingin_menjawab'];
   const validHunian = ['layak', 'cukup', 'perlu_perbaikan', 'tidak_ingin_menjawab'];
   const validKeluarga = ['tinggal_dengan_orang_tua', 'salah_satu_orang_tua', 'wali_keluarga', 'lainnya', 'tidak_ingin_menjawab'];
@@ -76,7 +76,7 @@ exports.postPengajuan = async (req, res) => {
       pengajuanId = result.insertId;
     }
 
-    // Catat aksi ubah ke audit_log
+    
     await pool.execute(
       'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
       [userId, 'ubah', pengajuanId]
