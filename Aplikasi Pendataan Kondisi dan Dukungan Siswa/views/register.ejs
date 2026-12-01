@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Akun Siswa - Pendataan Kondisi & Dukungan Siswa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 flex items-center justify-center min-h-screen p-4">
+
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+    <div class="bg-blue-600 px-8 py-6 text-white">
+      <span class="inline-block bg-blue-500/80 text-white text-xs font-medium px-3.5 py-1 rounded-full mb-2">
+        SMKN 8 Malang
+      </span>
+      <h1 class="text-xl font-bold tracking-tight">Registrasi Akun Siswa</h1>
+      <p class="text-blue-100 text-sm mt-1">Buat akun baru untuk mengisi formulir pendataan</p>
+    </div>
+
+    <div class="p-8">
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl mb-5 text-sm">
+          <%= error %>
+        </div>
+      <% } %>
+
+      <form action="/register" method="POST" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">NAMA LENGKAP</label>
+          <input type="text" name="nama" placeholder="Contoh: Budi Santoso" required
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">KELAS</label>
+          <input type="text" name="kelas" placeholder="Contoh: XI RPL C" required
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">USERNAME</label>
+          <input type="text" name="username" placeholder="Buat username login..." required
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">PASSWORD</label>
+          <input type="password" name="password" placeholder="Buat password..." required
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <button type="submit"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm shadow-sm transition">
+          Daftar Sekarang
+        </button>
+      </form>
+
+      <p class="text-center text-sm text-slate-500 mt-5">
+        Sudah punya akun? <a href="/login" class="text-blue-600 font-semibold hover:underline">Masuk di sini</a>
+      </p>
+    </div>
+  </div>
+
+</body>
+</html>

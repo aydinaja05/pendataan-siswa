@@ -1,6 +1,32 @@
 const bcrypt = require('bcrypt');
 const pool = require('../config/db');
 
+exports.getRegister = (req, res) => {
+  res.render('register', { error: null });
+};
+
+exports.postRegister = async (req, res) => {
+  const { nama, kelas, username, password } = req.body;
+  try {
+    const [existing] = await pool.execute('SELECT id FROM users WHERE username = ?', [username]);
+    if (existing.length > 0) {
+      return res.render('register', { error: 'Username sudah digunakan, pilih username lain.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await pool.execute(
+      'INSERT INTO users (username, password, nama, kelas, role) VALUES (?, ?, ?, ?, ?)',
+      [username, hashedPassword, nama, kelas, 'siswa']
+    );
+
+    res.redirect('/login');
+  } catch (err) {
+    console.error(err);
+    res.render('register', { error: 'Gagal mendaftarkan akun. Coba lagi.' });
+  }
+};
+
+
 exports.getLogin = (req, res) => {
   if (req.session.user) {
     return res.redirect(req.session.user.role === 'petugas' ? '/petugas/dashboard' : '/siswa/pengajuan');

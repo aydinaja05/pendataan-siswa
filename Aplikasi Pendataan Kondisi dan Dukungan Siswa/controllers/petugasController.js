@@ -1,125 +1,113 @@
 const pool = require('../config/db');
+const PDFDocument = require('pdfkit'); 
 
 exports.getDashboard = async (req, res) => {
-  const userId = req.session.user.id;
-
   try {
-    
-    const [rekapRows] = await pool.execute(
-      'SELECT status, COUNT(*) AS total FROM pengajuan GROUP BY status'
-    );
-    const ringkasan = {
-      belum_ditinjau: 0,
-      perlu_komunikasi: 0,
-      dirujuk_bk: 0,
-      dalam_pendampingan: 0,
-      selesai: 0
+    const [pengajuanList] = await pool.execute(`
+      SELECT p.*, u.nama, u.kelas 
+      FROM pengajuan p 
+      JOIN users u ON p.user_id = u.id 
+      ORDER BY p.updated_at DESC
+    `);
+
+    const stats = {
+      belumDitinjau: pengajuanList.filter(p => p.status === 'Belum Ditinjau').length,
+      perluKomunikasi: pengajuanList.filter(p => p.status === 'Perlu Komunikasi').length,
+      dirujukBK: pengajuanList.filter(p => p.status === 'Dirujuk BK').length,
+      dalamPendampingan: pengajuanList.filter(p => p.status === 'Dalam Pendampingan').length,
+      selesai: pengajuanList.filter(p => p.status === 'Selesai').length,
     };
-    rekapRows.forEach(r => {
-      ringkasan[r.status] = r.total;
-    });
-
-    
-    const [daftarPengajuan] = await pool.execute(
-      `SELECT p.*, u.nama, u.username, u.kelas 
-       FROM pengajuan p 
-       JOIN users u ON p.user_id = u.id 
-       ORDER BY p.updated_at DESC`
-    );
-
-    
-    const [auditLogs] = await pool.execute(
-      `SELECT a.id, a.aksi, a.pengajuan_id, a.waktu, u.nama, u.role 
-       FROM audit_log a 
-       JOIN users u ON a.user_id = u.id 
-       ORDER BY a.waktu DESC LIMIT 30`
-    );
-
-    
-    await pool.execute(
-      'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
-      [userId, 'lihat', null]
-    );
 
     res.render('petugas/dashboard', {
       user: req.session.user,
-      ringkasan,
-      daftarPengajuan,
-      auditLogs,
-      message: req.query.sukses ? 'Tindak lanjut pengajuan berhasil diperbarui!' : null
+      stats
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).send('Gagal memuat dashboard petugas.');
+    console.error('Error getDashboard:', err);
+    res.status(500).send('Terjadi kesalahan saat memuat dashboard petugas.');
+  }
+};
+
+exports.getDaftarPengajuan = async (req, res) => {
+  try {
+    const [pengajuanList] = await pool.execute(`
+      SELECT p.*, u.nama, u.kelas 
+      FROM pengajuan p 
+      JOIN users u ON p.user_id = u.id 
+      ORDER BY p.updated_at DESC
+    `);
+
+    res.render('petugas/daftar_pengajuan', {
+      user: req.session.user,
+      pengajuanList
+    });
+  } catch (err) {
+    console.error('Error getDaftarPengajuan:', err);
+    res.status(500).send('Terjadi kesalahan saat memuat daftar pengajuan.');
   }
 };
 
 exports.postTindakLanjut = async (req, res) => {
-  const userId = req.session.user.id;
-  const pengajuanId = req.params.id;
+  const { id } = req.params;
   const { status, pesan_siswa, catatan_internal } = req.body;
-
-  const validStatus = ['belum_ditinjau', 'perlu_komunikasi', 'dirujuk_bk', 'dalam_pendampingan', 'selesai'];
-  if (!validStatus.includes(status)) {
-    return res.status(400).send('Status tindak lanjut tidak valid.');
-  }
+  const petugasId = req.session.user.id;
 
   try {
     await pool.execute(
       `UPDATE pengajuan 
-       SET status = ?, pesan_siswa = ?, catatan_internal = ? 
+       SET status = ?, pesan_siswa = ?, catatan_internal = ?, updated_at = NOW() 
        WHERE id = ?`,
-      [status, pesan_siswa || null, catatan_internal || null, pengajuanId]
+      [status, pesan_siswa, catatan_internal, id]
     );
 
-    // Catat aksi 'ubah' ke audit_log (Poin 7f)
     await pool.execute(
-      'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
-      [userId, 'ubah', pengajuanId]
+      'INSERT INTO audit_log (user_id, aksi, keterangan) VALUES (?, ?, ?)',
+      [petugasId, 'ubah', `Petugas memperbarui status pengajuan ID #${id} menjadi ${status}`]
     );
 
-    res.redirect('/petugas/dashboard?sukses=1');
+    res.redirect('/petugas/pengajuan');
   } catch (err) {
-    console.error(err);
-    res.status(500).send('Gagal memperbarui tindak lanjut.');
+    console.error('Error postTindakLanjut:', err);
+    res.status(500).send('Gagal menyimpan tindak lanjut.');
   }
 };
 
-exports.eksporPdf = async (req, res) => {
-  const userId = req.session.user.id;
-
+exports.exportPdf = async (req, res) => {
   try {
-    // Rekap jumlah per status TANPA nama atau alamat (Poin 7e)
-    const [rekapRows] = await pool.execute(
-      'SELECT status, COUNT(*) AS total FROM pengajuan GROUP BY status'
-    );
+    const [pengajuanList] = await pool.execute(`
+      SELECT p.*, u.nama, u.kelas 
+      FROM pengajuan p 
+      JOIN users u ON p.user_id = u.id 
+      ORDER BY u.kelas ASC, u.nama ASC
+    `);
 
-    const ringkasan = {
-      belum_ditinjau: 0,
-      perlu_komunikasi: 0,
-      dirujuk_bk: 0,
-      dalam_pendampingan: 0,
-      selesai: 0
-    };
-    rekapRows.forEach(r => {
-      ringkasan[r.status] = r.total;
+    const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="Rekap-Pendataan-Siswa.pdf"');
+    doc.pipe(res);
+
+    doc.fontSize(16).font('Helvetica-Bold').text('LAPORAN REKAPITULASI KONDISI & DUKUNGAN SISWA', { align: 'center' });
+    doc.fontSize(11).font('Helvetica').text('SMKN 8 Malang', { align: 'center' });
+    doc.moveDown(1.5);
+
+    pengajuanList.forEach((item, i) => {
+      doc.fontSize(11).font('Helvetica-Bold').text(`${i + 1}. ${item.nama} (${item.kelas}) - Status: ${item.status}`);
+      doc.fontSize(9.5).font('Helvetica')
+        .text(`   Alamat: ${item.alamat}`)
+        .text(`   Tinggal: ${item.status_tinggal} | Hunian: ${item.kondisi_hunian} | Keluarga: ${item.kondisi_keluarga}`)
+        .text(`   Kendala: ${item.kendala || '-'}`)
+        .text(`   Arahan Petugas: ${item.pesan_siswa || '-'}`);
+      doc.moveDown(0.8);
     });
 
-    // Catat aksi 'ekspor' ke audit_log (Poin 7f)
     await pool.execute(
-      'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
-      [userId, 'ekspor', null]
+      'INSERT INTO audit_log (user_id, aksi, keterangan) VALUES (?, ?, ?)',
+      [req.session.user.id, 'ekspor', 'Petugas mengunduh laporan rekap PDF']
     );
 
-    res.render('petugas/laporan_pdf', {
-      user: req.session.user,
-      ringkasan,
-      tanggalCetak: new Date().toLocaleDateString('id-ID', {
-        day: 'numeric', month: 'long', year: 'numeric'
-      })
-    });
+    doc.end();
   } catch (err) {
-    console.error(err);
-    res.status(500).send('Gagal menyiapkan laporan PDF.');
+    console.error('Error exportPdf:', err);
+    res.status(500).send('Gagal mengekspor PDF.');
   }
 };
