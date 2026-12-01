@@ -10,11 +10,11 @@ exports.getDashboard = async (req, res) => {
     `);
 
     const stats = {
-      belumDitinjau: pengajuanList.filter(p => p.status === 'Belum Ditinjau').length,
-      perluKomunikasi: pengajuanList.filter(p => p.status === 'Perlu Komunikasi').length,
-      dirujukBK: pengajuanList.filter(p => p.status === 'Dirujuk BK').length,
-      dalamPendampingan: pengajuanList.filter(p => p.status === 'Dalam Pendampingan').length,
-      selesai: pengajuanList.filter(p => p.status === 'Selesai').length,
+      belumDitinjau: pengajuanList.filter(p => p.status === 'belum_ditinjau').length,
+      perluKomunikasi: pengajuanList.filter(p => p.status === 'perlu_komunikasi').length,
+      dirujukBK: pengajuanList.filter(p => p.status === 'dirujuk_bk').length,
+      dalamPendampingan: pengajuanList.filter(p => p.status === 'dalam_pendampingan').length,
+      selesai: pengajuanList.filter(p => p.status === 'selesai').length,
     };
 
     res.render('petugas/dashboard', {

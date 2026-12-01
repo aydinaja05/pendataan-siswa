@@ -1,90 +1,56 @@
 const pool = require('../config/db');
 
 exports.getPengajuan = async (req, res) => {
-  const userId = req.session.user.id;
-
   try {
-    
-    const [rows] = await pool.execute(
-      `SELECT id, alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala, status, pesan_siswa, updated_at 
-       FROM pengajuan WHERE user_id = ?`,
-      [userId]
-    );
-
-    const pengajuan = rows.length > 0 ? rows[0] : null;
-
-    if (pengajuan) {
-      await pool.execute(
-        'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
-        [userId, 'lihat', pengajuan.id]
-      );
-    }
+    const userId = req.session.user.id;
+    const [rows] = await pool.execute('SELECT * FROM pengajuan WHERE user_id = ? LIMIT 1', [userId]);
 
     res.render('siswa/pengajuan', {
       user: req.session.user,
-      pengajuan,
-      message: req.query.sukses ? 'Data pengajuan berhasil disimpan!' : null,
-      error: null
+      pengajuan: rows[0] || null,
+      success: req.query.success ? 'Data pengajuan berhasil disimpan!' : null
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).send('Gagal memuat data pengajuan.');
+    console.error('Error getPengajuan:', err);
+    res.status(500).send('Gagal memuat halaman siswa: ' + err.message);
   }
 };
 
 exports.postPengajuan = async (req, res) => {
-  const userId = req.session.user.id;
-  const { alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala } = req.body;
-
-  
-  const validTinggal = ['bersama_orang_tua', 'wali_keluarga', 'kos', 'lainnya', 'tidak_ingin_menjawab'];
-  const validHunian = ['layak', 'cukup', 'perlu_perbaikan', 'tidak_ingin_menjawab'];
-  const validKeluarga = ['tinggal_dengan_orang_tua', 'salah_satu_orang_tua', 'wali_keluarga', 'lainnya', 'tidak_ingin_menjawab'];
-
-  if (
-    !alamat || alamat.trim() === '' ||
-    !validTinggal.includes(status_tinggal) ||
-    !validHunian.includes(kondisi_hunian) ||
-    !validKeluarga.includes(kondisi_keluarga)
-  ) {
-    return res.render('siswa/pengajuan', {
-      user: req.session.user,
-      pengajuan: req.body,
-      message: null,
-      error: 'Harap lengkapi semua kolom wajib dengan pilihan yang valid.'
-    });
-  }
-
   try {
+    const userId = req.session.user.id;
+    const { alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala } = req.body;
+
     const [existing] = await pool.execute('SELECT id FROM pengajuan WHERE user_id = ?', [userId]);
-    let pengajuanId;
 
     if (existing.length > 0) {
-      pengajuanId = existing[0].id;
       await pool.execute(
         `UPDATE pengajuan 
-         SET alamat = ?, status_tinggal = ?, kondisi_hunian = ?, kondisi_keluarga = ?, kendala = ? 
+         SET alamat = ?, status_tinggal = ?, kondisi_hunian = ?, kondisi_keluarga = ?, kendala = ?, updated_at = NOW() 
          WHERE user_id = ?`,
-        [alamat.trim(), status_tinggal, kondisi_hunian, kondisi_keluarga, kendala || null, userId]
+        [alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala || null, userId]
+      );
+
+      await pool.execute(
+        'INSERT INTO audit_log (user_id, aksi, keterangan) VALUES (?, ?, ?)',
+        [userId, 'ubah', 'Siswa memperbarui data pengajuan kondisi diri']
       );
     } else {
-      const [result] = await pool.execute(
-        `INSERT INTO pengajuan (user_id, alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala) 
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [userId, alamat.trim(), status_tinggal, kondisi_hunian, kondisi_keluarga, kendala || null]
+      await pool.execute(
+        `INSERT INTO pengajuan (user_id, alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala, status) 
+         VALUES (?, ?, ?, ?, ?, ?, 'belum_ditinjau')`,
+        [userId, alamat, status_tinggal, kondisi_hunian, kondisi_keluarga, kendala || null]
       );
-      pengajuanId = result.insertId;
+
+      await pool.execute(
+        'INSERT INTO audit_log (user_id, aksi, keterangan) VALUES (?, ?, ?)',
+        [userId, 'tambah', 'Siswa mengirim pengajuan kondisi diri baru']
+      );
     }
 
-    
-    await pool.execute(
-      'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
-      [userId, 'ubah', pengajuanId]
-    );
-
-    res.redirect('/siswa/pengajuan?sukses=1');
+    res.redirect('/siswa/pengajuan?success=1');
   } catch (err) {
-    console.error(err);
-    res.status(500).send('Terjadi kesalahan saat menyimpan pengajuan.');
+    console.error('Error postPengajuan:', err);
+    res.status(500).send('Gagal menyimpan pengajuan: ' + err.message);
   }
 };
