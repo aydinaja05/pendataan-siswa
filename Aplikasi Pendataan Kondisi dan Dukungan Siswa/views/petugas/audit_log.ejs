@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Riwayat Aktivitas & Audit Log - Panel Petugas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+
+  <!-- Navbar -->
+  <nav class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between shadow">
+    <div class="flex items-center gap-6">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+        <span class="font-bold">Panel Petugas</span>
+        <span class="text-slate-400 text-sm">| Pendataan Kondisi &amp; Dukungan</span>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <a href="/petugas/dashboard" class="text-slate-300 hover:text-white hover:bg-slate-800 px-3 py-1.5 rounded-lg transition">Ringkasan</a>
+        <a href="/petugas/pengajuan" class="text-slate-300 hover:text-white hover:bg-slate-800 px-3 py-1.5 rounded-lg transition">Daftar Pengajuan (Tabel)</a>
+        <a href="/petugas/audit-log" class="bg-blue-600 px-3 py-1.5 rounded-lg font-medium">Audit Log</a>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span class="bg-slate-800 text-xs px-3 py-1.5 rounded-lg border border-slate-700"><%= user.nama %></span>
+      <a href="/logout" class="bg-red-600 hover:bg-red-700 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">Logout</a>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto p-6">
+    <div class="mb-6">
+      <h1 class="text-xl font-bold text-slate-900">Riwayat Login &amp; Audit Log Sistem</h1>
+      <p class="text-sm text-slate-500">Catatan aktivitas masuk (login) serta perubahan data oleh siswa maupun petugas.</p>
+    </div>
+
+    <!-- Tabel Riwayat Audit Log -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <th class="py-3.5 px-4">No</th>
+              <th class="py-3.5 px-4">Waktu</th>
+              <th class="py-3.5 px-4">Pengguna</th>
+              <th class="py-3.5 px-4">Role</th>
+              <th class="py-3.5 px-4">Aksi</th>
+              <th class="py-3.5 px-4">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 text-sm">
+            <% if (logs.length === 0) { %>
+              <tr>
+                <td colspan="6" class="py-8 text-center text-slate-400">Belum ada riwayat aktivitas tercatat.</td>
+              </tr>
+            <% } %>
+
+            <% logs.forEach((log, index) => { %>
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="py-3.5 px-4 font-semibold text-slate-500"><%= index + 1 %></td>
+                <td class="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                  <%= log.waktu ? new Date(log.waktu).toLocaleString('id-ID') : '-' %>
+                </td>
+                <td class="py-3.5 px-4">
+                  <div class="font-semibold text-slate-900"><%= log.nama || 'User Dihapus' %></div>
+                  <div class="text-xs text-slate-400"><%= log.username || '-' %></div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold
+                    <%= log.role === 'petugas' ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700' %>">
+                    <%= log.role || '-' %>
+                  </span>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold uppercase
+                    <%= log.aksi === 'login' ? 'bg-sky-100 text-sky-800' :
+                       log.aksi === 'tambah' ? 'bg-emerald-100 text-emerald-800' :
+                       log.aksi === 'ubah' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700' %>">
+                    <%= log.aksi %>
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-700"><%= log.keterangan || '-' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

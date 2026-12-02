@@ -1,65 +1,30 @@
-const bcrypt = require('bcrypt');
 const pool = require('../config/db');
-
-exports.getRegister = (req, res) => {
-  res.render('register', { error: null });
-};
-
-exports.postRegister = async (req, res) => {
-  const { nama, kelas, username, password } = req.body;
-  try {
-    const [existing] = await pool.execute('SELECT id FROM users WHERE username = ?', [username]);
-    if (existing.length > 0) {
-      return res.render('register', { error: 'Username sudah digunakan, pilih username lain.' });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    await pool.execute(
-      'INSERT INTO users (username, password, nama, kelas, role) VALUES (?, ?, ?, ?, ?)',
-      [username, hashedPassword, nama, kelas, 'siswa']
-    );
-
-    res.redirect('/login');
-  } catch (err) {
-    console.error(err);
-    res.render('register', { error: 'Gagal mendaftarkan akun. Coba lagi.' });
-  }
-};
-
+const bcrypt = require('bcrypt');
 
 exports.getLogin = (req, res) => {
-  if (req.session.user) {
-    return res.redirect(req.session.user.role === 'petugas' ? '/petugas/dashboard' : '/siswa/pengajuan');
-  }
-  res.render('login', { error: null });
+  res.render('login', {
+    error: null,
+    success: req.query.registered ? 'Registrasi berhasil! Silakan login dengan akun baru Anda.' : null
+  });
 };
 
 exports.postLogin = async (req, res) => {
   const { username, password } = req.body;
 
-  if (!username || !password) {
-    return res.render('login', { error: 'Username dan password wajib diisi.' });
-  }
-
   try {
-    
-    const [rows] = await pool.execute(
-      'SELECT id, nama, username, password, role, kelas FROM users WHERE username = ?',
-      [username]
-    );
+    const [rows] = await pool.execute('SELECT * FROM users WHERE username = ? LIMIT 1', [username]);
 
     if (rows.length === 0) {
-      return res.render('login', { error: 'Username atau password salah.' });
+      return res.render('login', { error: 'Username tidak ditemukan.', success: null });
     }
 
     const user = rows[0];
     const match = await bcrypt.compare(password, user.password);
 
     if (!match) {
-      return res.render('login', { error: 'Username atau password salah.' });
+      return res.render('login', { error: 'Password salah.', success: null });
     }
 
-    
     req.session.user = {
       id: user.id,
       nama: user.nama,
@@ -68,19 +33,51 @@ exports.postLogin = async (req, res) => {
       kelas: user.kelas
     };
 
-    
     await pool.execute(
-      'INSERT INTO audit_log (user_id, aksi, pengajuan_id) VALUES (?, ?, ?)',
-      [user.id, 'login', null]
+      'INSERT INTO audit_log (user_id, aksi, keterangan) VALUES (?, ?, ?)',
+      [user.id, 'login', `${user.nama} (${user.role}) berhasil login ke sistem`]
     );
 
     if (user.role === 'petugas') {
       return res.redirect('/petugas/dashboard');
+    } else {
+      return res.redirect('/siswa/pengajuan');
     }
-    return res.redirect('/siswa/pengajuan');
   } catch (err) {
-    console.error(err);
-    res.status(500).send('Terjadi kesalahan pada server.');
+    console.error('Error postLogin:', err);
+    res.status(500).send('Terjadi kesalahan saat proses login: ' + err.message);
+  }
+};
+
+exports.getRegister = (req, res) => {
+  res.render('register', { error: null });
+};
+
+exports.postRegister = async (req, res) => {
+  const { nama, kelas, username, password } = req.body;
+
+  try {
+    const [existing] = await pool.execute('SELECT id FROM users WHERE username = ?', [username]);
+    if (existing.length > 0) {
+      return res.render('register', { error: 'Username sudah digunakan, pilih username lain.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const [result] = await pool.execute(
+      'INSERT INTO users (nama, username, password, role, kelas) VALUES (?, ?, ?, ?, ?)',
+      [nama, username, hashedPassword, 'siswa', kelas]
+    );
+
+    await pool.execute(
+      'INSERT INTO audit_log (user_id, aksi, keterangan) VALUES (?, ?, ?)',
+      [result.insertId, 'tambah', `Akun siswa baru terdaftar: ${nama} (${kelas})`]
+    );
+
+    res.redirect('/login?registered=1');
+  } catch (err) {
+    console.error('Error postRegister:', err);
+    res.render('register', { error: 'Gagal mendaftarkan akun: ' + err.message });
   }
 };
 

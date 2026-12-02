@@ -94,3 +94,22 @@ exports.exportPdf = async (req, res) => {
     res.status(500).send('Gagal memuat halaman laporan.');
   }
 };
+
+exports.getAuditLog = async (req, res) => {
+  try {
+    const [logs] = await pool.execute(`
+      SELECT a.*, u.nama, u.username, u.role 
+      FROM audit_log a 
+      LEFT JOIN users u ON a.user_id = u.id 
+      ORDER BY a.id DESC
+    `);
+
+    res.render('petugas/audit_log', {
+      user: req.session.user,
+      logs
+    });
+  } catch (err) {
+    console.error('Error getAuditLog:', err);
+    res.status(500).send('Gagal memuat riwayat audit log.');
+  }
+};
